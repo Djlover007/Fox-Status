@@ -1,6 +1,10 @@
 package de.foxstatus.app;
 
+import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.content.pm.PackageInstaller;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -25,6 +29,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.OutputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -32,6 +38,76 @@ import java.net.URL;
 
 @CapacitorPlugin(name = "Status")
 public class StatusPlugin extends Plugin {
+
+    private static final String ACT_RESULT = "de.foxstatus.app.APP_INSTALL_RESULT";
+    private BroadcastReceiver rx;
+
+    /** Ergebnis der Installation (Erfolg oder genaue Fehlerursache) an die Oberflaeche melden. */
+    private synchronized void registerRx(Context ctx) {
+        if (rx != null) return;
+        rx = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
+                if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                    Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                    if (confirm != null) {
+                        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        try {
+                            c.startActivity(confirm);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    return;
+                }
+                String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                String pkg = i.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME);
+                JSObject o = new JSObject();
+                o.put("status", st);
+                o.put("message", msg == null ? "" : msg);
+                o.put("pkg", pkg == null ? "" : pkg);
+                notifyListeners("installResult", o);
+                // alte Downloads aufraeumen
+                File[] old = c.getCacheDir().listFiles();
+                if (old != null) for (File f : old) if (f.getName().startsWith("fox-app-")) f.delete();
+            }
+        };
+        IntentFilter f = new IntentFilter(ACT_RESULT);
+        if (Build.VERSION.SDK_INT >= 33) {
+            ctx.getApplicationContext().registerReceiver(rx, f, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            ctx.getApplicationContext().registerReceiver(rx, f);
+        }
+    }
+
+    /** Installation ueber den PackageInstaller (wie beim App-Update der Fox-Apps), ohne Datei-Link. */
+    private void installViaSession(Context ctx, File f, String pkg) throws Exception {
+        PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        if (pkg != null && !pkg.isEmpty()) p.setAppPackageName(pkg);
+        p.setSize(f.length());
+        int id = pi.createSession(p);
+        PackageInstaller.Session session = pi.openSession(id);
+        try {
+            InputStream in = new FileInputStream(f);
+            OutputStream out = session.openWrite("base.apk", 0, f.length());
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            session.fsync(out);
+            in.close();
+            out.close();
+            registerRx(ctx);
+            Intent cb = new Intent(ACT_RESULT).setPackage(ctx.getPackageName());
+            int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            session.commit(PendingIntent.getBroadcast(ctx, id, cb, fl).getIntentSender());
+        } catch (Exception e) {
+            session.abandon();
+            throw e;
+        } finally {
+            session.close();
+        }
+    }
 
     private static JSObject js(JSONObject o) {
         try {
@@ -180,7 +256,7 @@ public class StatusPlugin extends Plugin {
             public void run() {
                 HttpURLConnection h = null;
                 try {
-                    File out = new File(c.getCacheDir(), "fox-app.apk");
+                    File out = new File(c.getCacheDir(), "fox-app-" + System.currentTimeMillis() + ".apk");
                     h = (HttpURLConnection) new URL(url).openConnection();
                     h.setConnectTimeout(15000);
                     h.setReadTimeout(30000);
@@ -217,17 +293,32 @@ public class StatusPlugin extends Plugin {
                         call.reject("Download unvollständig");
                         return;
                     }
+                    PackageInfo ai = c.getPackageManager().getPackageArchiveInfo(out.getAbsolutePath(), 0);
+                    if (ai == null) {
+                        call.reject("Die geladene Datei ist keine gültige APK (" + got + " Bytes). Bitte nochmal versuchen.");
+                        return;
+                    }
                     String err = checkApk(c, out, pkg);
                     if (err != null) {
                         call.reject(err);
                         return;
                     }
-                    Uri uri = FileProvider.getUriForFile(c, c.getPackageName() + ".foxupdate", out);
-                    Intent i = new Intent(Intent.ACTION_VIEW);
-                    i.setDataAndType(uri, "application/vnd.android.package-archive");
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    c.startActivity(i);
-                    call.resolve();
+                    boolean viaSession = true;
+                    try {
+                        installViaSession(c, out, ai.packageName);
+                    } catch (Exception se) {
+                        viaSession = false;
+                        // Rueckfall: klassischer Paketinstaller
+                        Uri uri = FileProvider.getUriForFile(c, c.getPackageName() + ".foxupdate", out);
+                        Intent i = new Intent(Intent.ACTION_VIEW);
+                        i.setDataAndType(uri, "application/vnd.android.package-archive");
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        c.startActivity(i);
+                    }
+                    JSObject r = new JSObject();
+                    r.put("pkg", ai.packageName);
+                    r.put("session", viaSession);
+                    call.resolve(r);
                 } catch (Exception e) {
                     call.reject(String.valueOf(e.getMessage()));
                 } finally {

@@ -337,16 +337,18 @@ function pickApk(apks){
 async function install(repo){
   if(!S)return false;
   var a=resOf(repo)||{repo:repo,name:repo};
-  if(!PL){PL=true;try{S.addListener('progress',function(e){var p=(e&&e.percent)||0,x=$('#insP'),y=$('#insB');if(x)x.textContent='Lade … '+p+' %';if(y)y.style.width=p+'%';});}catch(x){}}
+  if(!PL){PL=true;try{S.addListener('progress',function(e){var p=(e&&e.percent)||0,x=$('#insP'),y=$('#insB');if(x)x.textContent='Lade … '+p+' %';if(y)y.style.width=p+'%';});}catch(x){}
+    try{S.addListener('installResult',onInstallResult);}catch(x){}}
   openSheet('<h3>'+esc(a.name)+'</h3><div class="srow"><b id="insP">Suche die APK …</b><div class="prog"><i id="insB" style="width:0"></i></div></div>');
   try{
     var rel=await S.release({repo:repo});
     var apk=pickApk(rel.apks);
     if(!apk)throw new Error('Im neuesten Release liegt keine APK.');
     $('#insP').textContent='Lade '+apk.name+(apk.size?' ('+mb(apk.size)+')':'')+' …';
-    pendingInst=repo;
-    await S.install({url:apk.url,pkg:a.pkg||''});
-    closeSheet();
+    pendingInst={repo:repo,name:a.name};
+    var res=await S.install({url:apk.url,pkg:a.pkg||''});
+    if(res&&res.session===false){pendingInst=null;closeSheet();setTimeout(function(){check(true);},20000);return true;}
+    $('#insP').textContent='Bestätige die Installation …';var y=$('#insB');if(y)y.style.width='100%';
     return true;
   }catch(e){
     pendingInst=null;var m=errText(e);
@@ -362,11 +364,26 @@ async function installAll(){
   nextInQueue();
 }
 async function nextInQueue(){var r=queue.shift();if(r){var ok=await install(r);if(!ok)queue=[];}}
-// Zurück aus dem Android-Installer: neu prüfen, ggf. nächstes Update
+// Ergebnis vom Android-Installer: erst danach das nächste Update (sonst stören sich die Installationen)
+function installText(st,m){
+  if(st===3)return 'Installation abgebrochen.';
+  if(st===7||st===5||/INCOMPATIBLE|signature|CONFLICT|UPDATE_INCOMPATIBLE/i.test(m))return 'Die Signatur passt nicht zur installierten App. Deinstalliere die App einmal und installiere sie dann neu.';
+  if(/VERSION_DOWNGRADE|downgrade/i.test(m))return 'Auf dem Handy ist schon eine neuere Version.';
+  if(st===6)return 'Auf dem Handy ist zu wenig Speicher frei.';
+  if(st===4||/PARSE|parse|INVALID_APK/i.test(m))return 'Android konnte die Datei nicht lesen. Die APK im Release passt vielleicht nicht zu diesem Handy.';
+  return 'Android hat die Installation abgelehnt.';
+}
+function onInstallResult(e){
+  var st=e&&e.status,m=String((e&&e.message)||''),p=pendingInst;pendingInst=null;
+  if(st===0){closeSheet();toast((p?p.name:'App')+' ist aktualisiert ✓');check(true).then(function(){if(queue.length)nextInQueue();});return;}
+  queue=[];
+  if(st===3){closeSheet();toast('Installation abgebrochen.');return;}
+  openSheet('<h3>Installation fehlgeschlagen</h3><div class="srow"><small style="color:var(--fg)">'+esc(installText(st,m))+'</small><small>Technisch: '+esc(m.slice(0,200)||('Code '+st))+'</small></div>'+
+    (p?'<button class="btn wide" data-act="web" data-k="https://github.com/'+esc(p.repo)+'/releases/latest">'+ic('link')+'Release im Browser öffnen</button>':'')+'<button class="btn wide" data-act="close">OK</button>');
+}
 document.addEventListener('visibilitychange',function(){
-  if(document.visibilityState!=='visible')return;
-  if(pendingInst){pendingInst=null;setTimeout(async function(){await check(true);if(queue.length)nextInQueue();},1200);}
-  else if(last&&Date.now()-last.time>30*60000)check(true);
+  if(document.visibilityState!=='visible'||pendingInst)return;
+  if(last&&Date.now()-last.time>30*60000)check(true);
   else refresh();
 });
 
