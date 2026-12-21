@@ -1,0 +1,6 @@
+{
+  "appId": "de.foxstatus.app",
+  "appName": "Fox Status",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0c0c0f" }
+}

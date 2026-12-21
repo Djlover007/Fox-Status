@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fox Status</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one-screen app shell. Header, scrolling main area, bottom navigation. Sheets slide up from the bottom. */
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --surface2:#efebe6; --fg:#17130f; --muted:#6f685f; --line:#e6e0d9;
+  --accent:#e8640c; --accent-ink:#ffffff; --accent-soft:#fde6d4;
+  --green:#14a37f; --green-soft:#d9f2ea; --brand:#111114; --good:#178a5a; --good-soft:#dcf3e6; --bad:#d0342c; --bad-soft:#fbe3e1;
+  --shadow:rgba(40,24,10,.14);
+  --font-display:'Bricolage Grotesque','Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-body:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c0c0f;--surface:#18181d;--surface2:#232329;--fg:#f4f4f6;--muted:#a4a4ae;--line:#2b2b32;
+    --accent:#ff7a1a;--accent-ink:#1b0c02;--accent-soft:rgba(255,122,26,.16);
+    --green:#2cc79c;--green-soft:rgba(44,199,156,.15);--good:#4cd08f;--good-soft:rgba(76,208,143,.14);--bad:#ff6f61;--bad-soft:rgba(255,111,97,.14);
+    --shadow:rgba(0,0,0,.55);color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c0c0f;--surface:#18181d;--surface2:#232329;--fg:#f4f4f6;--muted:#a4a4ae;--line:#2b2b32;
+  --accent:#ff7a1a;--accent-ink:#1b0c02;--accent-soft:rgba(255,122,26,.16);
+  --green:#2cc79c;--green-soft:rgba(44,199,156,.15);--good:#4cd08f;--good-soft:rgba(76,208,143,.14);--bad:#ff6f61;--bad-soft:rgba(255,111,97,.14);
+  --shadow:rgba(0,0,0,.55);color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--fg);font:400 16px/1.45 var(--font-body);
+  padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Kopf */
+.head{display:flex;align-items:center;gap:10px;padding:12px 16px 6px;flex:none}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--brand);display:grid;place-items:center;flex:none}
+.logo svg{width:30px;height:30px}
+.brand{flex:1;min-width:0;display:flex;flex-direction:column}
+.brand b{font:800 25px/1.05 var(--font-display);letter-spacing:-.02em}
+.brand small{font-size:12px;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+.brand small span{color:var(--accent);font-weight:700}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--fg)}
+.ib:active{background:var(--surface2)}
+
+main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 24px;-webkit-overflow-scrolling:touch}
+.view{display:flex;flex-direction:column;gap:14px;max-width:680px;margin:0 auto}
+h2{font:700 22px/1.2 var(--font-display);margin:6px 0 0;letter-spacing:-.01em;text-wrap:balance}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.lbl{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+
+/* Bausteine */
+.box{background:var(--surface);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 0 var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;background:var(--surface2);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px}
+.btn.pri{background:var(--accent);color:var(--accent-ink)}
+.btn.grn{background:var(--green);color:#fff}
+.btn.sm{min-height:38px;padding:7px 12px;font-size:14px;border-radius:12px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.5}
+.btn svg.i{width:18px;height:18px}
+select,input[type=text],input[type=password],textarea{width:100%;border:0;border-radius:12px;background:var(--surface2);padding:12px 14px;color:var(--fg)}
+select{height:46px;padding:0 12px;font-weight:600}
+textarea{min-height:84px;resize:none;font-size:18px;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{white-space:nowrap;flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-weight:600;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.chips.scroll::-webkit-scrollbar{display:none}
+.chip.add{border-style:dashed;color:var(--muted)}
+
+.prog{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.empty{text-align:center;color:var(--muted);padding:28px 16px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.empty svg{width:64px;height:64px}
+
+/* Navigation unten */
+.bnav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;font-weight:600;color:var(--muted)}
+.bnav button .pill{width:56px;height:30px;border-radius:15px;display:grid;place-items:center}
+.bnav button[aria-current="page"]{color:var(--fg)}
+.bnav button[aria-current="page"] .pill{background:var(--accent-soft);color:var(--accent)}
+.bnav .badge{position:absolute;margin:-16px 0 0 24px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+
+/* Blatt von unten */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-radius:24px 24px 0 0;max-height:88%;overflow-y:auto;padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .25s ease;display:flex;flex-direction:column;gap:12px}
+.sheet.open{transform:none}
+.sheet .grip{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center;margin-bottom:4px}
+.sheet h3{font:700 21px/1.2 var(--font-display);margin:0}
+.srow{background:var(--surface);border-radius:16px;padding:13px 14px;display:flex;flex-direction:column;gap:8px}
+.srow.line{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.srow small{color:var(--muted);font-size:13.5px}
+.sw{appearance:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw:checked{background:var(--green)}
+.sw:checked::after{transform:translateX(20px)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+
+.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--fg);color:var(--bg);padding:13px 16px;border-radius:14px;font-size:15px;box-shadow:0 8px 24px var(--shadow);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;pointer-events:none;max-width:560px;margin:0 auto}
+.toast.on{opacity:1;transform:none}
+.spin{display:inline-block;width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--bg);transition:opacity .45s ease,visibility 0s .45s}
+#splash.hide{opacity:0;visibility:hidden}
+#splash .sp-logo{width:104px;height:104px;border-radius:30px;display:grid;place-items:center;background:var(--brand);box-shadow:0 14px 34px var(--shadow);animation:spPop .6s cubic-bezier(.2,.9,.3,1.3) both}
+#splash .sp-logo svg{width:74px;height:74px}
+#splash b{font:800 32px/1.1 var(--font-display);letter-spacing:-.02em;margin-top:8px;animation:spUp .5s .15s ease both}
+#splash small{font-size:14px;color:var(--muted);letter-spacing:.06em;animation:spUp .5s .3s ease both}
+#splash small span{color:var(--accent);font-weight:700}
+@keyframes spPop{from{transform:scale(.6);opacity:0}}
+@keyframes spUp{from{transform:translateY(10px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Fox Loader */
+.logo,#splash .sp-logo{box-shadow:inset 0 0 0 1px var(--line)}
+
+/* ===== Fox Status ===== */
+.toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.sum{background:var(--brand);color:#fff;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.sum::after{content:'';position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(245,124,31,.35),transparent 70%)}
+.sum .big{font:800 34px/1.05 var(--font-display);letter-spacing:-.02em;position:relative;z-index:1}
+.sum .big.ok{color:#4cd08f}
+.sum .big.up{color:#ff7a1a}
+.sum .sub{color:rgba(255,255,255,.7);font-size:14px;position:relative;z-index:1}
+.sum .row{position:relative;z-index:1}
+.sum .btn{background:rgba(255,255,255,.12);color:#fff}
+.sum .btn.pri{background:#ff7a1a;color:#1b0c02}
+.stats{display:flex;gap:8px;position:relative;z-index:1}
+.stats div{flex:1;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column}
+.stats b{font:800 22px/1.1 var(--font-display)}
+.stats small{font-size:12px;color:rgba(255,255,255,.65)}
+.apps{display:flex;flex-direction:column;gap:8px}
+.app{background:var(--surface);border-radius:18px;padding:11px 12px;display:flex;align-items:center;gap:12px;border:0;text-align:left;width:100%;box-shadow:0 1px 0 var(--line)}
+.av{width:42px;height:42px;border-radius:13px;background:var(--brand);color:#ff7a1a;display:grid;place-items:center;font:800 17px/1 var(--font-display);flex:none;position:relative}
+.av i{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;border:2.5px solid var(--surface)}
+.av i.update{background:var(--accent)}
+.av i.ok{background:var(--good)}
+.av i.error{background:var(--bad)}
+.av i.none{background:var(--line)}
+.app .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.app .tx b{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .tx small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .tx small em{font-style:normal;color:var(--accent);font-weight:700}
+.app.off{opacity:.55}
+.app .btn{flex:none}
+.wcard{flex-direction:row;gap:14px;align-items:center}
+.wprev{width:92px;flex:none;border-radius:14px;background:linear-gradient(315deg,#2a1608,#111114);border:1px solid rgba(245,124,31,.25);padding:8px;color:#fff;font-size:9px;line-height:1.35;display:flex;flex-direction:column;gap:1px}
+.wprev b{font-size:9.5px}
+.wprev .o{color:#ff7a1a;font-weight:700}
+.wprev .g{color:rgba(255,255,255,.6)}
+.notes{margin:0;padding-left:20px;font-size:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kv span{color:var(--muted)}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:4px 2px -4px}
+.sec .lbl{margin:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="fox" viewBox="0 0 112 108">
+      <polygon fill="#F57C1F" points="12,10 38,30 62,30 88,10 93,50 50,93 7,50"/><polygon fill="#FFF1DC" points="7,50 38,60 50,93"/><polygon fill="#FFF1DC" points="93,50 62,60 50,93"/><polygon fill="#D65C0C" points="17,19 31,31 18,42"/><polygon fill="#D65C0C" points="83,19 69,31 82,42"/><polygon fill="#2A1608" points="30,47 42,52 31,54"/><polygon fill="#2A1608" points="70,47 58,52 69,54"/><polygon fill="#2A1608" points="43,81 57,81 50,93"/>
+      <circle cx="83" cy="83" r="21" fill="#fff"/><circle cx="83" cy="83" r="18" fill="#17A064"/><path d="M74 84l6 6 12-14" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></symbol>
+  </defs>
+</svg>
+
+<div id="splash" aria-hidden="true"><div class="sp-logo"><svg viewBox="0 0 112 108"><use href="#fox"/></svg></div><b>Fox Status</b><small>Design by <span>Mr.Fox</span></small></div>
+
+<header class="head">
+  <div class="logo"><svg viewBox="0 0 112 108" aria-hidden="true"><use href="#fox"/></svg></div>
+  <div class="brand"><b>Fox Status</b><small>Alle Fox-Apps <span>im Blick</span></small></div>
+  <button class="ib" data-act="check" aria-label="Jetzt prüfen" id="refBtn"><svg class="i"><use href="#i-retry"/></svg></button>
+  <button class="ib" data-act="settings" aria-label="Einstellungen"><svg class="i"><use href="#i-gear"/></svg></button>
+</header>
+
+<main id="main"></main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ================= Grundlagen ================= */
+var REPO='__REPO__';
+function $(s,r){return (r||document).querySelector(s);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ic(n){return '<svg class="i"><use href="#i-'+n+'"/></svg>';}
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var tT;function toast(m,ms){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){t.classList.remove('on');},ms||3800);}
+function isNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());}catch(e){return false;}}
+function plug(name){
+  if(!isNative())return null;
+  try{return (Capacitor.Plugins&&Capacitor.Plugins[name])||Capacitor.registerPlugin(name);}catch(e){return null;}
+}
+async function fetchT(url,opt,ms){
+  var ctl=new AbortController(),t=setTimeout(function(){ctl.abort();},ms||15000);
+  try{return await fetch(url,Object.assign({signal:ctl.signal},opt||{}));}finally{clearTimeout(t);}
+}
+function errText(e){return String((e&&e.message)||e||'Unbekannter Fehler');}
+function mb(b){if(!b)return '';return b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';}
+function dateDE(t){var d=new Date(t);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});}
+function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'gerade eben';if(m<60)return 'vor '+m+' Min.';var h=Math.round(m/60);if(h<24)return 'vor '+h+' Std.';return dateDE(t);}
+function initials(n){var w=String(n||'').replace(/^fox\s+/i,'').replace(/\s+fox$/i,'').trim();return (w[0]||'F').toUpperCase();}
+
+var S=plug('Status');
+var apps=[], defs=[], last=null, notifyOn=true, widgets=0, busy=false, pendingInst=null;
+
+/* ================= Daten ================= */
+async function refresh(){
+  if(!S)return;
+  try{var r=await S.list();apps=r.apps||[];defs=r.defaults||[];last=r.last||null;notifyOn=r.notify!==false;widgets=r.widgets||0;}catch(e){toast('Fehler: '+errText(e));}
+  render();
+}
+async function check(quiet){
+  if(!S||busy)return;
+  busy=true;render();
+  try{last=await S.check();if(!quiet){var u=last.updates||0;toast(u?(u===1?'1 Update gefunden':u+' Updates gefunden'):'Alles aktuell');}}
+  catch(e){toast('Prüfung fehlgeschlagen: '+errText(e));}
+  busy=false;await refresh();
+}
+function resOf(repo){var l=last&&last.apps||[];for(var i=0;i<l.length;i++)if(l[i].repo===repo)return l[i];return null;}
+
+/* ================= Anzeige ================= */
+function appRow(a){
+  var st=a.status||'none', sub, btn='';
+  if(st==='update'){
+    sub=a.pub?'Neues Release vom '+new Date(a.pub).toLocaleDateString('de-DE')+' · <em>Update</em>':'Installiert '+a.code+' · <em>Neu: '+a.latest+'</em>';
+    btn='<button class="btn sm pri" data-act="install" data-k="'+esc(a.repo)+'">'+ic('down')+'Update</button>';
+  }else if(st==='ok'){
+    sub='Version '+(a.code!=null?a.code:'?')+(a.norel?' · kein Release auf GitHub':' · aktuell');
+    btn=a.pkg?'<button class="btn sm" data-act="open" data-k="'+esc(a.pkg)+'" aria-label="'+esc(a.name)+' öffnen">'+ic('play')+'</button>':'';
+  }else if(st==='error'){
+    sub=(a.code!=null?'Version '+a.code+' · ':'')+'GitHub nicht erreichbar';
+  }else{
+    sub=a.norel?'Noch kein Release auf GitHub':a.err?'Nicht installiert · GitHub nicht erreichbar':'Nicht installiert'+(a.latest>0?' · Version '+a.latest+' verfügbar':'');
+    if(!a.norel&&!a.err)btn='<button class="btn sm" data-act="install" data-k="'+esc(a.repo)+'">'+ic('down')+'Laden</button>';
+  }
+  return '<div class="app" data-act="detail" data-k="'+esc(a.repo)+'" role="button" tabindex="0"><div class="av">'+esc(initials(a.name))+'<i class="'+st+'"></i></div>'+
+    '<div class="tx"><b>'+esc(a.name)+'</b><small>'+sub+'</small></div>'+btn+'</div>';
+}
+function render(){
+  var h='<div class="view">';
+  if(!isNative()&&!window.__mock){
+    h+='<div class="empty"><svg viewBox="0 0 112 108" width="80"><use href="#fox"/></svg><b>Fox Status läuft als Android-App</b><small>Installiere die APK auf dem Handy.</small></div></div>';
+    $('#main').innerHTML=h;return;
+  }
+  var list=(last&&last.apps)||[];
+  var upd=list.filter(function(a){return a.status==='update';});
+  var ok=list.filter(function(a){return a.status==='ok'||a.status==='error';});
+  var none=list.filter(function(a){return a.status==='none';});
+  // Zusammenfassung
+  h+='<section class="sum" aria-live="polite">';
+  if(busy)h+='<div class="big"><span class="spin"></span> Prüfe …</div><div class="sub">Frage GitHub nach den neuesten Versionen</div>';
+  else if(!last)h+='<div class="big">Noch nicht geprüft</div><div class="sub">Tippe auf „Jetzt prüfen“</div>';
+  else if(upd.length)h+='<div class="big up">'+(upd.length===1?'1 Update':upd.length+' Updates')+'</div><div class="sub">Zuletzt geprüft '+ago(last.time)+'</div>';
+  else h+='<div class="big ok">Alles aktuell</div><div class="sub">Zuletzt geprüft '+ago(last.time)+'</div>';
+  if(last&&!busy)h+='<div class="stats"><div><b>'+upd.length+'</b><small>Updates</small></div><div><b>'+ok.length+'</b><small>Installiert</small></div><div><b>'+none.length+'</b><small>Nicht da</small></div></div>';
+  h+='<div class="row">'+(upd.length>1&&!busy?'<button class="btn pri" style="flex:1" data-act="all">'+ic('down')+'Alle updaten</button>':'')+
+    '<button class="btn'+(upd.length>1?'':' pri')+'" style="flex:1" data-act="check"'+(busy?' disabled':'')+'>'+ic('retry')+'Jetzt prüfen</button></div></section>';
+  // Widget-Hinweis
+  if(!widgets){
+    h+='<section class="box wcard"><div class="wprev" aria-hidden="true"><b>🦊 Fox Status</b><span class="o">2 Updates</span><span>⬆ Fox Loader</span><span>⬆ Fox Dub</span><span class="g">✓ Fox Center</span></div>'+
+      '<div style="flex:1;display:flex;flex-direction:column;gap:8px"><b>Widget für den Startbildschirm</b><small class="hint">Zeigt Updates auf einen Blick und prüft alle 3 Stunden selbst.</small>'+
+      '<button class="btn sm pri" data-act="pin">'+ic('grid')+'Widget hinzufügen</button></div></section>';
+  }
+  if(upd.length)h+='<div class="sec"><p class="lbl">Update verfügbar</p></div><div class="apps">'+upd.map(appRow).join('')+'</div>';
+  if(ok.length)h+='<div class="sec"><p class="lbl">Installiert</p></div><div class="apps">'+ok.map(appRow).join('')+'</div>';
+  if(none.length)h+='<div class="sec"><p class="lbl">Nicht installiert</p></div><div class="apps">'+none.map(appRow).join('')+'</div>';
+  if(!last&&!busy)h+='<div class="apps">'+apps.filter(function(a){return a.on!==false;}).map(function(a){return appRow({repo:a.repo,name:a.name,status:'none',err:1});}).join('').replace(/Nicht installiert · GitHub nicht erreichbar/g,'Noch nicht geprüft')+'</div>';
+  h+='<p class="hint" style="text-align:center;margin-top:6px">Fox Status · Design by <b style="color:var(--accent)">Mr.Fox</b></p></div>';
+  $('#main').innerHTML=h;
+}
+
+/* ================= Sheets ================= */
+function openSheet(html){var s=$('#sheet');s.innerHTML='<div class="grip"></div>'+html;s.classList.add('open');$('#scrim').classList.add('open');s.scrollTop=0;}
+function closeSheet(){$('#sheet').classList.remove('open');$('#scrim').classList.remove('open');}
+$('#scrim').addEventListener('click',closeSheet);
+
+function cleanNotes(b){return String(b||'').split(/\r?\n/).map(function(l){return l.replace(/^[\s*•-]+/,'').trim();}).filter(function(l){return l&&!/^(co-authored-by|claude-session)/i.test(l)&&!/^https?:/.test(l)&&!/^#+\s*$/.test(l);});}
+async function detail(repo){
+  var a=resOf(repo)||{repo:repo,name:(apps.filter(function(x){return x.repo===repo;})[0]||{}).name||repo,status:'none'};
+  var st=a.status;
+  function body(rel,err){
+    var kv='<div class="kv"><span>Installiert</span><b>'+(a.code!=null?'Version '+a.code+(a.ver?' ('+esc(a.ver)+')':''):'nein')+'</b>'+
+      '<span>Neueste</span><b>'+(a.tag?esc(a.tag):'–')+(rel&&rel.published?' · '+new Date(rel.published).toLocaleDateString('de-DE'):'')+'</b>'+
+      (a.updated?'<span>Aktualisiert</span><b>'+dateDE(a.updated)+'</b>':'')+
+      '<span>Repo</span><b style="word-break:break-all">'+esc(repo)+'</b></div>';
+    var notes=rel?cleanNotes(rel.body):[];
+    var acts='';
+    if(st==='update')acts+='<button class="btn pri wide" data-act="install" data-k="'+esc(repo)+'">'+ic('down')+'Jetzt aktualisieren</button>';
+    else if(st==='none'&&!a.norel)acts+='<button class="btn pri wide" data-act="install" data-k="'+esc(repo)+'">'+ic('down')+'Installieren</button>';
+    if(a.code!=null&&a.pkg)acts+='<div class="row"><button class="btn" style="flex:1" data-act="open" data-k="'+esc(a.pkg)+'">'+ic('play')+'Öffnen</button><button class="btn" style="flex:1" data-act="appinfo" data-k="'+esc(a.pkg)+'">'+ic('info')+'App-Infos</button></div>';
+    acts+='<button class="btn wide" data-act="web" data-k="https://github.com/'+esc(repo)+'/releases">'+ic('link')+'Releases auf GitHub</button>';
+    return '<h3>'+esc(a.name)+'</h3><div class="srow">'+kv+'</div>'+
+      (err?'<div class="srow"><small>Release-Infos nicht geladen: '+esc(err)+'</small></div>':
+       rel?'<div class="srow"><b>Was ist neu</b>'+(notes.length?'<ul class="notes">'+notes.slice(0,12).map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul>':'<small>Keine Notizen</small>')+'</div>':
+       '<div class="srow"><small><span class="spin"></span> Lade Release-Infos …</small></div>')+acts;
+  }
+  openSheet(body(null,null));
+  if(!S||a.norel)return;
+  try{var rel=await S.release({repo:repo});if($('#sheet').classList.contains('open'))openSheet(body(rel,null));}
+  catch(e){if($('#sheet').classList.contains('open'))openSheet(body(null,errText(e)));}
+}
+
+/* ================= Installieren ================= */
+var PL=false;
+function pickApk(apks){
+  if(!apks||!apks.length)return null;
+  var bad=/(arm32|armeabi|arm64|x86|unsigned|aligned|probe)/i;
+  return apks.filter(function(x){return !bad.test(x.name);})[0]||apks.filter(function(x){return /arm64/i.test(x.name);})[0]||apks[0];
+}
+async function install(repo){
+  if(!S)return false;
+  var a=resOf(repo)||{repo:repo,name:repo};
+  if(!PL){PL=true;try{S.addListener('progress',function(e){var p=(e&&e.percent)||0,x=$('#insP'),y=$('#insB');if(x)x.textContent='Lade … '+p+' %';if(y)y.style.width=p+'%';});}catch(x){}}
+  openSheet('<h3>'+esc(a.name)+'</h3><div class="srow"><b id="insP">Suche die APK …</b><div class="prog"><i id="insB" style="width:0"></i></div></div>');
+  try{
+    var rel=await S.release({repo:repo});
+    var apk=pickApk(rel.apks);
+    if(!apk)throw new Error('Im neuesten Release liegt keine APK.');
+    $('#insP').textContent='Lade '+apk.name+(apk.size?' ('+mb(apk.size)+')':'')+' …';
+    pendingInst=repo;
+    await S.install({url:apk.url,pkg:a.pkg||''});
+    closeSheet();
+    return true;
+  }catch(e){
+    pendingInst=null;var m=errText(e);
+    if(/permission/i.test(m)){closeSheet();toast('Erlaube Fox Status „Apps installieren“ und tippe danach nochmal auf Update.',6500);}
+    else openSheet('<h3>Hat nicht geklappt</h3><div class="srow"><small style="color:var(--fg)">'+esc(m)+'</small></div><button class="btn wide" data-act="web" data-k="https://github.com/'+esc(repo)+'/releases/latest">'+ic('link')+'Release im Browser öffnen</button><button class="btn wide" data-act="close">OK</button>');
+    return false;
+  }
+}
+var queue=[];
+async function installAll(){
+  queue=((last&&last.apps)||[]).filter(function(a){return a.status==='update';}).map(function(a){return a.repo;});
+  toast(queue.length+' Updates: Bestätige jedes im Android-Installer.',5000);
+  nextInQueue();
+}
+async function nextInQueue(){var r=queue.shift();if(r){var ok=await install(r);if(!ok)queue=[];}}
+// Zurück aus dem Android-Installer: neu prüfen, ggf. nächstes Update
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState!=='visible')return;
+  if(pendingInst){pendingInst=null;setTimeout(async function(){await check(true);if(queue.length)nextInQueue();},1200);}
+  else if(last&&Date.now()-last.time>30*60000)check(true);
+  else refresh();
+});
+
+/* ================= Einstellungen ================= */
+var U=plug('Updater'), appVer=null;
+async function settingsSheet(){
+  if(U&&!appVer){try{var i=await U.info();appVer={code:Number(i.versionCode),name:String(i.versionName||'')};}catch(e){}}
+  var h='<h3>Einstellungen</h3>'+
+    '<div class="srow line"><div><b>Benachrichtigen</b><br><small>Meldung, wenn eine Fox-App ein neues Update hat</small></div><input type="checkbox" class="sw" id="notify"'+(notifyOn?' checked':'')+' aria-label="Benachrichtigen"></div>'+
+    '<button class="srow" style="border:0;text-align:left" data-act="pin"><b>Widget hinzufügen</b><small>'+(widgets?widgets+' Widget'+(widgets>1?'s':'')+' auf dem Startbildschirm · ':'')+'Oder: Startbildschirm lange drücken › Widgets › Fox Status</small></button>'+
+    '<p class="lbl" style="margin:6px 0 0">Welche Apps prüfen?</p>'+
+    apps.map(function(a,i){return '<div class="srow line"><div style="min-width:0"><b>'+esc(a.name)+'</b><br><small style="word-break:break-all">'+esc(a.repo)+'</small></div><div class="row" style="flex-wrap:nowrap">'+
+      (isDefault(a)?'':'<button class="ib" data-act="appdel" data-i="'+i+'" aria-label="'+esc(a.name)+' entfernen">'+ic('trash')+'</button>')+
+      '<input type="checkbox" class="sw" data-sw="'+i+'"'+(a.on!==false?' checked':'')+' aria-label="'+esc(a.name)+' prüfen"></div></div>';}).join('')+
+    '<details class="srow"><summary><b>Eigene App hinzufügen</b></summary><small>GitHub-Repo mit APK im Release, z. B. Djlover007/Fox-Neu</small>'+
+      '<input type="text" id="nRepo" placeholder="Besitzer/Repo oder GitHub-Link" autocapitalize="off" autocomplete="off">'+
+      '<input type="text" id="nName" placeholder="Name der App (wie auf dem Handy)">'+
+      '<input type="text" id="nPkg" placeholder="Paketname (optional), z. B. de.foxneu.app" autocapitalize="off" autocomplete="off">'+
+      '<button class="btn pri" data-act="appadd">'+ic('plus')+'Hinzufügen</button></details>'+
+    '<button class="btn wide" data-act="reset">Liste zurücksetzen</button>'+
+    (U?'<button class="srow" style="border:0;text-align:left" data-act="upd"><b>App-Update</b><small>'+(appVer?'Version '+appVer.code+' · ':'')+'Tippen zum Prüfen</small></button>':'')+
+    '<div class="srow"><b>So funktioniert es</b><small>Fox Status liest die installierte Version jeder Fox-App und vergleicht sie mit dem neuesten Release auf GitHub. Updates lädt es direkt von dort, die Installation bestätigst du im Android-Installer. Das Widget prüft alle 3 Stunden selbst, ⟳ prüft sofort.</small></div>'+
+    '<p class="hint" style="text-align:center">Fox Status · Design by <b style="color:var(--accent)">Mr.Fox</b></p>';
+  openSheet(h);
+  var n=$('#notify');if(n)n.addEventListener('change',function(e){notifyOn=e.target.checked;if(S)S.setNotify({on:notifyOn});});
+  document.querySelectorAll('[data-sw]').forEach(function(el){el.addEventListener('change',function(e){apps[+el.dataset.sw].on=e.target.checked;saveApps();});});
+}
+function isDefault(a){return defs.some(function(d){return d.repo===a.repo;});}
+async function saveApps(){if(S){try{await S.saveApps({apps:apps});}catch(e){toast('Speichern fehlgeschlagen');}}}
+async function addApp(){
+  var r=($('#nRepo').value||'').trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').replace(/\/(releases.*)?$/,'');
+  var n=($('#nName').value||'').trim(), p=($('#nPkg').value||'').trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(r)){toast('Bitte als Besitzer/Repo eingeben, z. B. Djlover007/Fox-Neu');return;}
+  if(apps.some(function(a){return a.repo.toLowerCase()===r.toLowerCase();})){toast('Diese App ist schon in der Liste.');return;}
+  apps.push({repo:r,name:n||r.split('/')[1].replace(/[-_]/g,' '),pkg:p,mode:'code',on:true});
+  await saveApps();settingsSheet();toast('Hinzugefügt. Prüfe …');check(true);
+}
+async function selfUpdate(){
+  if(!U)return;
+  try{
+    var r=await fetchT('https://api.github.com/repos/'+REPO+'/releases/latest',{headers:{'Accept':'application/vnd.github+json'}},12000);
+    if(!r.ok)throw new Error('GitHub '+r.status);
+    var j=await r.json(),m=String(j.tag_name||'').match(/(\d+)\s*$/),ver=m?+m[1]:0;
+    var asset=(j.assets||[]).filter(function(a){return /\.apk$/i.test(a.name);})[0];
+    if(!appVer||ver<=appVer.code){toast('Du hast die neueste Version ('+(appVer?appVer.code:'?')+').');return;}
+    if(!asset)throw new Error('keine APK im Release');
+    try{U.addListener('progress',function(e){var a=$('#insP'),b=$('#insB'),p=(e&&e.percent)||0;if(a)a.textContent='Lade … '+p+' %';if(b)b.style.width=p+'%';});}catch(x){}
+    openSheet('<h3>Fox Status '+ver+'</h3><div class="srow"><b id="insP">Lade … 0 %</b><div class="prog"><i id="insB" style="width:0"></i></div></div>');
+    await U.download({url:asset.browser_download_url});closeSheet();await U.install();
+  }catch(e){var m=errText(e);closeSheet();toast(/permission/i.test(m)?'Erlaube Fox Status „Apps installieren“ und tippe nochmal auf App-Update.':'Update fehlgeschlagen: '+m.slice(0,160),6000);}
+}
+
+/* ================= Eingaben ================= */
+document.addEventListener('click',async function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;
+  var a=b.dataset.act,k=b.dataset.k;
+  if(b.classList.contains('app')&&e.target.closest('button'))return; // Knopf in der Zeile hat Vorrang
+  switch(a){
+    case 'check':check(false);break;
+    case 'settings':settingsSheet();break;
+    case 'close':closeSheet();break;
+    case 'detail':detail(k);break;
+    case 'install':e.stopPropagation();install(k);break;
+    case 'all':installAll();break;
+    case 'open':e.stopPropagation();try{await S.open({pkg:k});}catch(x){toast(errText(x));}break;
+    case 'appinfo':try{await S.details({pkg:k});}catch(x){}break;
+    case 'web':{var P=plug('Updater');if(P){try{await P.openUrl({url:k});}catch(x){window.open(k,'_blank');}}else window.open(k,'_blank');break;}
+    case 'pin':try{await S.pinWidget();toast('Bestätige das Widget auf dem Startbildschirm.');setTimeout(refresh,4000);}catch(x){toast('Startbildschirm lange drücken › Widgets › Fox Status',6000);}break;
+    case 'appadd':addApp();break;
+    case 'appdel':{var i=+b.dataset.i;apps.splice(i,1);await saveApps();settingsSheet();break;}
+    case 'reset':apps=JSON.parse(JSON.stringify(defs));await saveApps();settingsSheet();toast('Liste zurückgesetzt');break;
+    case 'upd':selfUpdate();break;
+  }
+});
+document.addEventListener('keydown',function(e){var t=e.target;if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('app')){e.preventDefault();t.click();}});
+
+/* ================= Start ================= */
+(async function(){
+  await refresh();
+  if(S&&(!last||Date.now()-last.time>15*60000))check(true);
+  setTimeout(function(){$('#splash').classList.add('hide');},900);
+})();
+</script>
+</body>
+</html>
